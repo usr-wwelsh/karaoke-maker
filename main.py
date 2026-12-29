@@ -6,7 +6,7 @@ import sys
 import threading
 import queue
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List, Dict
 import customtkinter as ctk
 from tkinter import filedialog, messagebox
 import traceback
