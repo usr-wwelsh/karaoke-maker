@@ -8,6 +8,8 @@ from typing import List, Dict, Optional, Callable
 from contextlib import redirect_stderr
 import torch
 
+from lyrics_text import normalize_apostrophes, split_into_lines
+
 
 class ProgressCapture(io.StringIO):
     """Captures stderr/stdout and parses progress bars (tqdm, percentages, etc.)."""
@@ -157,13 +159,22 @@ class LyricsHandler:
             # Extract word-level timestamps
             words_with_timestamps = []
 
-            for segment in result.get('segments', []):
+            for seg_idx, segment in enumerate(result.get('segments', [])):
                 for word_info in segment.get('words', []):
+                    word = normalize_apostrophes(word_info['word'].strip())
+                    if not word:
+                        continue
                     words_with_timestamps.append({
-                        'word': word_info['word'].strip(),
+                        'word': word,
                         'start': word_info['start'],
-                        'end': word_info['end']
+                        'end': word_info['end'],
+                        'segment': seg_idx,
                     })
+
+            # Break into display lines at segment boundaries and pauses
+            split_into_lines(words_with_timestamps)
+            for w in words_with_timestamps:
+                del w['segment']
 
             self._update_progress("Transcription complete", 100)
 

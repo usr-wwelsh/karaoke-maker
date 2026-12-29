@@ -9,17 +9,21 @@ A user-friendly GUI application for creating karaoke videos from MP3 files. Sele
 
 - **AI-Powered Lyrics Transcription**:
   - Automatic transcription using OpenAI's Whisper
-  - Word-level timestamps for perfect sync
-  - Editable lyrics with preserved timing - fix any transcription errors while keeping perfect synchronization
+  - Editable lyrics with preserved timing - fix any transcription errors while keeping synchronization
+  - Optional reference lyrics: paste the real lyrics (with line breaks) and they are synced to the vocals; headings like `[Verse]` or `Chorus x2` are ignored
+  - Character-level timing from a forced-alignment model (torchaudio MMS_FA), so words fill in time with the singing
 
 - **High-Quality Audio Processing**:
   - Vocal separation using Meta's Demucs (optional)
   - Clean instrumental tracks for true karaoke experience
 
-- **Customizable Visuals**:
-  - Multiple gradient background presets
-  - Custom background image support
-  - Smooth animated lyrics with word highlighting
+- **Karaoke-Style Visuals**:
+  - Lyrics fill progressively, letter by letter, as they are sung
+  - Up to four lines on screen: lines fade in before they are sung and fade out line by line afterwards
+  - Lead-in cue before a line that follows a pause: it slides at constant speed and touches the first letter exactly when singing starts
+  - Progress bar with a 4-3-2-1 countdown during the intro and long instrumental breaks
+  - Title card with song title and artist
+  - Multiple gradient background presets or a custom background image
 
 - **Real-Time Progress Tracking**:
   - Dual progress bars showing overall and detailed progress
@@ -115,21 +119,28 @@ pip install -U git+https://github.com/facebookresearch/demucs#egg=demucs
 
 On first run, the application will download AI models:
 - Whisper transcription model (~140MB for base model)
-- Demucs vocal separation model (~300MB, only if installed)
+- MMS_FA forced-alignment model (~1.2GB)
+- Demucs vocal separation model (~80MB, only if installed)
 
 This only happens once. Models are cached for future use.
 
-**Note**: Without Demucs, the app will use the original audio (with background music) for transcription. This works fine but may be slightly less accurate than using isolated vocals. The karaoke video will include vocals in the background (not true karaoke). For best results, install Demucs to get instrumental-only tracks.
+**Note**: Whisper always transcribes the original mix - on test songs it was clearly more accurate there than on Demucs-separated vocals. Demucs is used for the backing track and for timing: without it the karaoke video includes the original vocals (not true karaoke) and the letter timing is aligned against the full mix. With it, the app can also detect how long a word is held, so the fill of a held note ends when the singer stops. For best results, install Demucs (`venv/bin/pip install demucs`).
 
 ## Usage
 
 1. **Select MP3 File**: Click "Browse" to select your MP3 file
 
 2. **Auto-Transcribe**: The app automatically transcribes lyrics with AI
-   - Lyrics appear with timestamps: `[0.00-0.50] word`
-   - Edit any words if transcription isn't perfect
+   - Lyrics appear with timestamps: `[0.00-0.50] word`, with a blank line between lyric lines
+   - Edit any words if transcription isn't perfect; move blank lines to change where lines break
    - Timing is preserved when you edit words
    - Click "Reload Lyrics" to re-transcribe if needed
+
+   **Or paste reference lyrics** in the right-hand pane, one lyric line per line. These are used
+   instead of the transcription: each line is located with the help of the transcription, then
+   synced to the vocals letter by letter. Section headings (`[Verse 1]`, `Chorus x2`, `(Hook)`)
+   are ignored. Write out repeated choruses in full - lines that aren't in the pasted lyrics
+   won't appear on screen.
 
 3. **Select Background**: Choose a gradient preset or upload a custom image
 
@@ -185,7 +196,8 @@ karaoke-maker/
 ├── main.py                 # Main GUI application
 ├── audio_processor.py      # Demucs vocal separation
 ├── lyrics_handler.py       # Whisper AI transcription
-├── alignment.py            # Forced alignment for lyrics
+├── alignment.py            # Character-level forced alignment (MMS_FA + CTC)
+├── lyrics_text.py          # Lyrics parsing, heading removal, text normalisation
 ├── video_renderer.py       # FFmpeg video generation
 ├── utils.py                # Metadata extraction, helpers
 ├── requirements.txt        # Python dependencies

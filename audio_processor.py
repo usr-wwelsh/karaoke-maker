@@ -87,6 +87,7 @@ class VocalSeparator:
         self.progress_callback = progress_callback
         self.model = None
         self.use_demucs = False
+        self.isolated = False  # True once separate_vocals() produced a real vocal stem
 
         # Check GPU compatibility
         self.device = self._get_device()
@@ -247,6 +248,7 @@ class VocalSeparator:
 
             self._update_progress("Vocal separation complete", 100, "Separation complete!", 100)
 
+            self.isolated = True
             return vocals_path, instrumental_path
 
         except Exception as e:
